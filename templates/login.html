@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}SQLShield Admin Login{% endblock %}
+
+{% block content %}
+
+<section class="sqlshield-login-page">
+
+    <div class="login-grid"></div>
+
+    <div class="login-particles">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+    </div>
+
+    <div class="sqlshield-login-container">
+
+        <div class="login-logo">
+            <div class="login-shield">🛡</div>
+            <div class="login-brand">SQL<span>SHIELD</span></div>
+            <div class="login-subtitle">INTELLIGENT SQL INJECTION DEFENSE</div>
+        </div>
+
+        <div class="login-card">
+
+            <div class="login-status">
+                <span class="status-dot"></span>
+                SECURE ACCESS SYSTEM
+            </div>
+
+            <h2>ADMINISTRATOR LOGIN</h2>
+
+            <p class="login-description">
+                Authenticate to access the SQLShield security console.
+            </p>
+
+            {% if error %}
+                <div class="login-error">⚠ {{ error }}</div>
+            {% endif %}
+
+            <form method="post" class="login-form">
+
+                <div class="login-field">
+                    <label for="username">USERNAME</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">◉</span>
+                        <input type="text" id="username" name="username" placeholder="Enter username" autocomplete="username" required>
+                    </div>
+                </div>
+
+                <div class="login-field">
+                    <label for="password">PASSWORD</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">◆</span>
+                        <input type="password" id="password" name="password" placeholder="Enter password" autocomplete="current-password" required>
+                        <button type="button" class="password-toggle" onclick="togglePassword()" aria-label="Show or hide password">👁</button>
+                    </div>
+                </div>
+
+                <button type="submit" class="login-button">AUTHENTICATE</button>
+
+            </form>
+
+            <div class="login-divider"><span>SECURITY PROTOCOL</span></div>
+
+            <div class="login-security-info">
+                <div><span class="security-icon">✓</span>Encrypted authentication</div>
+                <div><span class="security-icon">✓</span>Protected SQLShield console</div>
+                <div><span class="security-icon">✓</span>Unauthorized access monitored</div>
+            </div>
+
+            <div class="register-link">
+                New administrator?
+                <a href="{{ url_for('register') }}">Create account</a>
+            </div>
+
+        </div>
+
+        <div class="login-footer">
+            SQLSHIELD SECURITY SYSTEM <span>•</span> AUTHORIZED ACCESS ONLY
+        </div>
+
+    </div>
+
+</section>
+
+<script>
+function togglePassword() {
+    const password = document.getElementById("password");
+    const button = document.querySelector(".password-toggle");
+    if (password.type === "password") {
+        password.type = "text";
+        button.textContent = "🙈";
+    } else {
+        password.type = "password";
+        button.textContent = "👁";
+    }
+}
+</script>
+
+{% endblock %}

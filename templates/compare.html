@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Model Comparison - SQLShield{% endblock %}
+{% block content %}
+
+  <div class="breadcrumb">
+    <span>HOME</span>
+    <span>/</span>
+    <b>COMPARE</b>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <h1>Model Comparison</h1>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(400px, 1fr));gap:24px;">
+    
+    <div class="chart-panel">
+      <div class="chart-panel-header">
+        <h2>Accuracy Comparison</h2>
+      </div>
+      <canvas id="accuracyChart"></canvas>
+    </div>
+    
+    <div class="chart-panel">
+      <div class="chart-panel-header">
+        <h2>F1 Score Comparison</h2>
+      </div>
+      <canvas id="f1Chart"></canvas>
+    </div>
+
+  </div>
+
+<script>
+fetch('/api/compare').then(r => r.json()).then(data => {
+    const labels = data.map(d => d.model_name);
+    const accuracies = data.map(d => d.accuracy);
+    const f1Scores = data.map(d => d.f1_score);
+
+    const commonOptions = {
+        responsive: true,
+        plugins: { 
+            legend: { 
+                labels: { font: { family: 'Space Mono', size: 11 }, color: '#1d1c1c' } 
+            },
+            tooltip: {
+                backgroundColor: '#1d1c1c',
+                titleFont: { family: 'Space Mono', size: 11 },
+                bodyFont: { family: 'Space Mono', size: 12 },
+                padding: 12,
+                cornerRadius: 4,
+                displayColors: false
+            }
+        },
+        scales: {
+            x: { 
+                ticks: { font: { family: 'Space Mono', size: 10 }, color: '#1d1c1c' }, 
+                grid: { display: false } 
+            },
+            y: { 
+                min: 0.95,
+                ticks: { font: { family: 'Space Mono', size: 10 }, color: '#1d1c1c' }, 
+                grid: { color: 'rgba(29,28,28,0.08)' } 
+            }
+        }
+    };
+
+    new Chart(document.getElementById('accuracyChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{ label: 'Accuracy', data: accuracies, backgroundColor: '#7af7f7', borderColor: '#1d1c1c', borderWidth: 1.5, borderRadius: 4 }]
+        },
+        options: commonOptions
+    });
+
+    new Chart(document.getElementById('f1Chart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [{ label: 'F1 Score', data: f1Scores, backgroundColor: '#fd74fd', borderColor: '#1d1c1c', borderWidth: 1.5, borderRadius: 4 }]
+        },
+        options: commonOptions
+    });
+});
+</script>
+{% endblock %}

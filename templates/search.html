@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Search Results - SQLShield{% endblock %}
+{% block content %}
+
+  <div class="breadcrumb">
+    <span>HOME</span>
+    <span>/</span>
+    <b>SEARCH</b>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <h1>Search Results</h1>
+    </div>
+  </div>
+
+  <div style="margin-bottom:24px;font-family:var(--font-mono);font-size:12px;color:var(--ink-60);">
+    {% if query %}
+        Showing results for: <strong style="color:var(--ink);background:var(--yellow);padding:2px 8px;border-radius:4px;">{{ query }}</strong>
+    {% else %}
+        Please enter a query in the search bar above (⌘K).
+    {% endif %}
+  </div>
+
+  {% if query %}
+  <div style="display:flex;flex-direction:column;gap:32px;">
+    
+    <!-- PredictionLog Results -->
+    <div class="chart-panel" style="overflow-x:auto;padding:24px;">
+      <div class="chart-panel-header" style="margin-bottom:16px;">
+        <h2 style="font-size:14px;">Queries Analyzed ({{ query_results|length }})</h2>
+      </div>
+      
+      {% if query_results %}
+      <table style="width:100%;border-collapse:collapse;">
+          <thead>
+              <tr>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Time</th>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Prediction</th>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Risk</th>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Query</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for row in query_results %}
+              <tr>
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);white-space:nowrap;">{{ row.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                  
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;white-space:nowrap;">
+                      {% if row.prediction == 'SQL Injection' %}
+                          <span style="background:rgba(255,75,62,0.12);color:var(--red);padding:2px 8px;border-radius:var(--r-pill);font-weight:700;">SQLi</span>
+                      {% else %}
+                          <span style="background:rgba(43,168,74,0.12);color:var(--green);padding:2px 8px;border-radius:var(--r-pill);font-weight:700;">Benign</span>
+                      {% endif %}
+                  </td>
+                  
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:12px;font-weight:700;">{{ row.risk_score }}</td>
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;word-break:break-all;">{{ row.query_text }}</td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+      {% else %}
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ink-40);">No matching queries found.</p>
+      {% endif %}
+    </div>
+
+    <!-- SecurityEvent Results -->
+    <div class="chart-panel" style="overflow-x:auto;padding:24px;">
+      <div class="chart-panel-header" style="margin-bottom:16px;">
+        <h2 style="font-size:14px;">Security Events ({{ event_results|length }})</h2>
+      </div>
+      
+      {% if event_results %}
+      <table style="width:100%;border-collapse:collapse;">
+          <thead>
+              <tr>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Time</th>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">IP</th>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Action</th>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Attack</th>
+                  <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Payload / Path</th>
+              </tr>
+          </thead>
+          <tbody>
+              {% for event in event_results %}
+              <tr>
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);white-space:nowrap;">{{ event.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;font-weight:700;">{{ event.source_ip }}</td>
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;white-space:nowrap;">
+                      {% if event.action == 'BLOCK' %}
+                          <span style="background:rgba(255,75,62,0.12);color:var(--red);padding:2px 8px;border-radius:var(--r-pill);font-weight:700;">BLOCK</span>
+                      {% else %}
+                          <span style="background:var(--ink-10);color:var(--ink);padding:2px 8px;border-radius:var(--r-pill);font-weight:700;">LOG</span>
+                      {% endif %}
+                  </td>
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;">{{ event.attack_type }}</td>
+                  <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;word-break:break-all;">
+                      {% if event.query_text %}
+                        <div style="margin-bottom:4px;color:var(--ink);">{{ event.query_text }}</div>
+                      {% endif %}
+                      <div style="color:var(--ink-40);">{{ event.request_path }}</div>
+                  </td>
+              </tr>
+              {% endfor %}
+          </tbody>
+      </table>
+      {% else %}
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ink-40);">No matching security events found.</p>
+      {% endif %}
+    </div>
+    
+  </div>
+  {% endif %}
+
+{% endblock %}

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Hybrid SQLi Detection{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/sqlshield.css') }}">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      /* Dot Cursor CSS */
+      body { cursor: none; }
+      @keyframes rainbow {
+        0% { filter: hue-rotate(0deg); }
+        100% { filter: hue-rotate(360deg); }
+      }
+      .cursor-dot {
+        width: 6px;
+        height: 6px;
+        background-color: #ff0000; /* Start Red, hue-rotate creates VIBGYOR */
+        border-radius: 50%;
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 9999;
+        transform: translate(-50%, -50%);
+        animation: rainbow 3s linear infinite;
+      }
+      .cursor-ring {
+        width: 24px;
+        height: 24px;
+        border: 2px solid #ff0000;
+        border-radius: 50%;
+        position: fixed;
+        top: 0;
+        left: 0;
+        pointer-events: none;
+        z-index: 9998;
+        transform: translate(-50%, -50%);
+        transition: width 0.2s, height 0.2s, background-color 0.2s;
+        animation: rainbow 3s linear infinite;
+      }
+      a, button, input, select, textarea, .nav-menu-toggle, .nav-profile {
+          cursor: none !important;
+      }
+    </style>
+</head>
+<body>
+
+{% if current_user %}
+<!-- ============================================================
+     TOP NAVBAR
+============================================================ -->
+<header class="topbar">
+
+  <div class="nav-left">
+    <div class="nav-brand-mark">🛡</div>
+    <div class="nav-brand-text">SQLShield</div>
+  </div>
+
+  <div class="nav-search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <circle cx="11" cy="11" r="7"/>
+      <path d="M20 20l-3.5-3.5"/>
+    </svg>
+    <form action="{{ url_for('search_page') }}" method="GET" style="display:flex;flex:1;align-items:center;margin:0;">
+        <input type="text" name="q" id="searchInput" placeholder="Search queries, IPs, events..." aria-label="Search" value="{{ request.args.get('q', '') }}">
+    </form>
+    <kbd>⌘K</kbd>
+  </div>
+
+  <div class="nav-right">
+    <div class="nav-status">
+      <span class="nav-status-dot"></span>
+      <span>Engine Online</span>
+    </div>
+
+    <button type="button" class="nav-icon-btn" aria-label="Notifications">
+      🔔
+      <span class="badge-dot"></span>
+    </button>
+
+    <div class="nav-profile" onclick="toggleProfileDropdown()">
+      <div class="nav-profile-avatar">👤</div>
+      <div class="nav-profile-name">
+        <strong>{{ current_user.username }}</strong>
+        <span>{{ (current_user.role or 'CISO') | title }}</span>
+      </div>
+
+      <div class="profile-dropdown" id="profileDropdown">
+        <div class="profile-dropdown-header">
+          <div class="profile-dropdown-avatar">👤</div>
+          <div>
+            <strong>{{ current_user.username }}</strong>
+            <span>{{ current_user.email }}</span>
+          </div>
+        </div>
+        <div class="profile-dropdown-divider"></div>
+        <div class="profile-dropdown-detail"><span>👤 Username</span><strong>{{ current_user.username }}</strong></div>
+        <div class="profile-dropdown-detail"><span>📧 Email</span><strong>{{ current_user.email }}</strong></div>
+        <div class="profile-dropdown-detail"><span>🔐 Status</span><strong>{{ (current_user.status or 'Active')|title }}</strong></div>
+        <div class="profile-dropdown-detail"><span>📅 Created</span><strong>{{ current_user.created_at.strftime('%Y-%m-%d') if current_user.created_at else '' }}</strong></div>
+        <div class="profile-dropdown-detail"><span>⏳ Age</span><strong>{{ account_duration }}</strong></div>
+        <div class="profile-dropdown-divider"></div>
+        <button type="button" class="profile-dropdown-logout" onclick="openLogoutModal()">⎋ Logout</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================
+     SIDEBAR
+============================================================ -->
+<aside class="sidebar" id="sidebar">
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Analysis</div>
+    <nav>
+      <a href="{{ url_for('dashboard') }}" class="{% if request.endpoint == 'dashboard' %}active{% endif %}"><span class="nav-icon">📊</span>Dashboard</a>
+      <a href="{{ url_for('predict_page') }}" class="{% if request.endpoint == 'predict_page' %}active{% endif %}"><span class="nav-icon">🔐</span>Predict</a>
+      <a href="{{ url_for('security_monitor_page') }}" class="{% if request.endpoint == 'security_monitor_page' %}active{% endif %}"><span class="nav-icon">🛡</span>Security Monitor</a>
+    </nav>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Data Pipeline</div>
+    <nav>
+      <a href="{{ url_for('dataset_page') }}" class="{% if request.endpoint == 'dataset_page' %}active{% endif %}"><span class="nav-icon">📁</span>Dataset</a>
+      <a href="{{ url_for('preprocessing_page') }}" class="{% if request.endpoint == 'preprocessing_page' %}active{% endif %}"><span class="nav-icon">⚙</span>Preprocessing</a>
+      <a href="{{ url_for('training_page') }}" class="{% if request.endpoint == 'training_page' %}active{% endif %}"><span class="nav-icon">🎯</span>Training</a>
+    </nav>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Models</div>
+    <nav>
+      <a href="{{ url_for('models_page') }}" class="{% if request.endpoint == 'models_page' %}active{% endif %}"><span class="nav-icon">🧠</span>Models</a>
+      <a href="{{ url_for('compare_page') }}" class="{% if request.endpoint == 'compare_page' %}active{% endif %}"><span class="nav-icon">📈</span>Compare</a>
+    </nav>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">Operations</div>
+    <nav>
+      <a href="{{ url_for('logs_page') }}" class="{% if request.endpoint == 'logs_page' %}active{% endif %}"><span class="nav-icon">📜</span>Logs</a>
+      <a href="{{ url_for('reports_page') }}" class="{% if request.endpoint == 'reports_page' %}active{% endif %}"><span class="nav-icon">📄</span>Reports</a>
+      <a href="{{ url_for('settings_page') }}" class="{% if request.endpoint == 'settings_page' %}active{% endif %}"><span class="nav-icon">⚙</span>Settings</a>
+    </nav>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">History</div>
+    <nav>
+      <a href="{{ url_for('query_history') }}" class="{% if request.endpoint == 'query_history' %}active{% endif %}"><span class="nav-icon">🕐</span>Query History</a>
+      <a href="{{ url_for('sqli_history') }}" class="{% if request.endpoint == 'sqli_history' %}active{% endif %}"><span class="nav-icon">🔴</span>SQLi History</a>
+      <a href="{{ url_for('benign_history') }}" class="{% if request.endpoint == 'benign_history' %}active{% endif %}"><span class="nav-icon">🟢</span>Benign History</a>
+      <a href="{{ url_for('blocked_history') }}" class="{% if request.endpoint == 'blocked_history' %}active{% endif %}"><span class="nav-icon">🟡</span>Blocked History</a>
+    </nav>
+  </div>
+
+</aside>
+{% endif %}
+
+<!-- ============================================================
+     MAIN CONTENT
+============================================================ -->
+<main class="main-content{% if not current_user %} main-content-public{% endif %}">
+    {% block content %}{% endblock %}
+</main>
+
+{% if current_user %}
+<!-- ============================================================
+     LOGOUT MODAL
+============================================================ -->
+<div id="logoutModal" class="logout-modal" aria-hidden="true">
+  <div class="logout-dialog" role="dialog" aria-modal="true">
+    <h2>Logout Confirmation</h2>
+    <p>Are you sure you want to log out?</p>
+    <div class="logout-modal-actions">
+      <a class="logout-confirm" href="{{ url_for('logout') }}" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">Logout</a>
+      <button type="button" class="logout-cancel" onclick="closeLogoutModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+/* ============================================================
+   PROFILE DROPDOWN
+============================================================ */
+function toggleProfileDropdown(){
+  const dd = document.getElementById('profileDropdown');
+  if(dd) dd.classList.toggle('show');
+}
+
+document.addEventListener('click', function(e){
+  const dd = document.getElementById('profileDropdown');
+  const trigger = document.querySelector('.nav-profile');
+  if (!dd || !trigger) return;
+  if (!dd.contains(e.target) && !trigger.contains(e.target)) {
+    dd.classList.remove('show');
+  }
+});
+
+/* ============================================================
+   LOGOUT MODAL
+============================================================ */
+function openLogoutModal(){
+  const modal = document.getElementById('logoutModal');
+  if(modal) {
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+}
+function closeLogoutModal(){
+  const modal = document.getElementById('logoutModal');
+  if(modal) {
+    modal.classList.remove('show');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+}
+document.getElementById('logoutModal')?.addEventListener('click', function(e){
+  if (e.target === this) closeLogoutModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeLogoutModal();
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    const searchInput = document.getElementById('searchInput');
+    if (searchInput) searchInput.focus();
+  }
+});
+
+/* ============================================================
+   SIDEBAR TOGGLE
+============================================================ */
+function toggleSidebar(){
+  const sidebar = document.getElementById('sidebar');
+  if(sidebar) sidebar.classList.toggle('open');
+}
+
+/* ============================================================
+   DOT CURSOR LOGIC
+============================================================ */
+const cursorDot = document.createElement('div');
+cursorDot.className = 'cursor-dot';
+document.body.appendChild(cursorDot);
+
+const cursorRing = document.createElement('div');
+cursorRing.className = 'cursor-ring';
+document.body.appendChild(cursorRing);
+
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+let ringX = mouseX;
+let ringY = mouseY;
+
+document.addEventListener('mousemove', (e) => {
+  mouseX = e.clientX;
+  mouseY = e.clientY;
+  cursorDot.style.transform = `translate(calc(${mouseX}px - 50%), calc(${mouseY}px - 50%))`;
+});
+
+function animateRing() {
+  ringX += (mouseX - ringX) * 0.25;
+  ringY += (mouseY - ringY) * 0.25;
+  cursorRing.style.transform = `translate(calc(${ringX}px - 50%), calc(${ringY}px - 50%))`;
+  requestAnimationFrame(animateRing);
+}
+requestAnimationFrame(animateRing);
+
+document.addEventListener('mousedown', () => {
+  cursorRing.style.width = '18px';
+  cursorRing.style.height = '18px';
+});
+document.addEventListener('mouseup', () => {
+  cursorRing.style.width = '24px';
+  cursorRing.style.height = '24px';
+});
+
+// Use event delegation for hover effects to handle dynamically added elements
+document.body.addEventListener('mouseover', (e) => {
+    if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON' || e.target.closest('button') || e.target.closest('a') || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.closest('.nav-profile')) {
+        cursorRing.style.width = '36px';
+        cursorRing.style.height = '36px';
+        cursorRing.style.backgroundColor = 'rgba(255, 0, 0, 0.15)'; // Also hue-rotated!
+    }
+});
+document.body.addEventListener('mouseout', (e) => {
+    if (e.target.tagName === 'A' || e.target.tagName === 'BUTTON' || e.target.closest('button') || e.target.closest('a') || e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.closest('.nav-profile')) {
+        cursorRing.style.width = '24px';
+        cursorRing.style.height = '24px';
+        cursorRing.style.backgroundColor = 'transparent';
+    }
+});
+
+
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}404 Not Found{% endblock %}
+{% block content %}
+<div class="error-page">
+    <h1>404</h1>
+    <p>THE REQUESTED RESOURCE COULD NOT BE LOCATED IN THE SYSTEM.</p>
+    <br>
+    <a href="{{ url_for('dashboard') }}" style="display:inline-block; padding:14px 24px; background:var(--yellow); border:1px solid var(--ink); border-radius:var(--r-sm); font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; box-shadow:var(--shadow);">RETURN TO DASHBOARD</a>
+</div>
+{% endblock %}

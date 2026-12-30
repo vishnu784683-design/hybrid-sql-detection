@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Dataset Upload - SQLShield{% endblock %}
+{% block content %}
+
+  <div class="breadcrumb">
+    <span>HOME</span>
+    <span>/</span>
+    <b>PIPELINE</b>
+    <span>/</span>
+    <b>DATASET</b>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <h1>Dataset Upload</h1>
+    </div>
+  </div>
+
+  <div class="chart-panel" style="margin-bottom:24px;">
+    <div class="chart-panel-header" style="margin-bottom:16px;">
+      <h2>📁 Import Training Data</h2>
+    </div>
+
+    {% if message %}
+        {% if 'Error' in message %}
+        <div style="background:rgba(255,75,62,0.12);color:var(--red);padding:14px;border:1px solid var(--red);border-radius:var(--r-sm);margin-bottom:24px;font-family:var(--font-mono);font-size:12px;">
+            <strong style="display:block;">{{ message }}</strong>
+        </div>
+        {% else %}
+        <div style="background:rgba(43,168,74,0.12);color:var(--green);padding:14px;border:1px solid var(--green);border-radius:var(--r-sm);margin-bottom:24px;font-family:var(--font-mono);font-size:12px;">
+            <strong style="display:block;">{{ message }}</strong>
+        </div>
+        {% endif %}
+    {% else %}
+        <p style="font-family:var(--font-mono);font-size:12px;color:var(--ink-60);line-height:1.6;margin-bottom:24px;">
+            Upload a raw CSV dataset containing a <code>Query</code> column and a <code>Label</code> column (1 for SQL Injection, 0 for Benign). This dataset will be processed for training the active threat detection model.
+        </p>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" style="margin:0;display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+            <label for="dataset_file" style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--ink);letter-spacing:0.1em;text-transform:uppercase;">Select CSV File</label>
+            <input type="file" name="dataset_file" id="dataset_file" accept=".csv" required style="font-family:var(--font-mono);font-size:12px;padding:8px;border:1px solid var(--ink-20);border-radius:4px;width:100%;color:var(--ink);background-color:#fff;">
+        </div>
+        <div>
+            <button type="submit" class="btn-solid" style="margin:0;">⬆ Upload Dataset</button>
+        </div>
+    </form>
+  </div>
+
+  {% if datasets %}
+  <div class="chart-panel" style="overflow-x:auto;">
+    <div class="chart-panel-header" style="margin-bottom:16px;">
+      <h2>📁 Available Datasets</h2>
+    </div>
+    <table style="width:100%;border-collapse:collapse;">
+        <thead>
+            <tr>
+                <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Uploaded</th>
+                <th style="text-align:left;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">File Name</th>
+                <th style="text-align:right;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Total Records</th>
+                <th style="text-align:right;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Benign</th>
+                <th style="text-align:right;padding:12px;border-bottom:1px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);letter-spacing:0.1em;text-transform:uppercase;">Malicious</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for ds in datasets %}
+            <tr>
+                <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;color:var(--ink-60);white-space:nowrap;">{{ ds.uploaded_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td style="padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;font-weight:700;">{{ ds.name }}</td>
+                <td style="text-align:right;padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;font-weight:700;">{{ ds.total_records }}</td>
+                <td style="text-align:right;padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;color:var(--green);font-weight:700;">{{ ds.benign_records }}</td>
+                <td style="text-align:right;padding:12px;border-bottom:1px solid var(--ink-20);font-family:var(--font-mono);font-size:11px;color:var(--red);font-weight:700;">{{ ds.malicious_records }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+{% endblock %}

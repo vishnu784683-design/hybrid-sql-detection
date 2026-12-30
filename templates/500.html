@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block title %}500 Internal Error{% endblock %}
+{% block content %}
+<div class="error-page">
+    <h1>500</h1>
+    <p>CRITICAL SYSTEM ERROR ENCOUNTERED. PLEASE CHECK LOGS.</p>
+    <br>
+    <a href="{{ url_for('dashboard') }}" style="display:inline-block; padding:14px 24px; background:var(--pink-2); color:#fff; border:1px solid var(--ink); border-radius:var(--r-sm); font-family:var(--font-mono); font-size:12px; font-weight:700; letter-spacing:0.16em; text-transform:uppercase; box-shadow:var(--shadow);">RETURN TO DASHBOARD</a>
+</div>
+{% endblock %}

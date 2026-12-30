@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Register Admin{% endblock %}
+
+{% block content %}
+
+<section class="sqlshield-login-page">
+
+    <div class="login-grid"></div>
+
+    <div class="login-particles">
+        <span></span><span></span><span></span>
+        <span></span><span></span><span></span>
+    </div>
+
+    <div class="sqlshield-login-container">
+
+        <div class="login-logo">
+            <div class="login-shield">🛡</div>
+            <div class="login-brand">SQL<span>SHIELD</span></div>
+            <div class="login-subtitle">INTELLIGENT SQL INJECTION DEFENSE</div>
+        </div>
+
+        <div class="login-card">
+
+            <div class="login-status">
+                <span class="status-dot"></span>
+                SECURE ADMIN REGISTRATION
+            </div>
+
+            <h2>CREATE ADMINISTRATOR</h2>
+
+            <p class="login-description">
+                Create a new administrator account for SQLShield.
+            </p>
+
+            {% if error %}
+                <div class="login-error">⚠ {{ error }}</div>
+            {% endif %}
+
+            <form method="post" class="login-form">
+
+                <div class="login-field">
+                    <label for="username">USERNAME</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">◉</span>
+                        <input type="text" id="username" name="username" placeholder="Enter username" autocomplete="username" required>
+                    </div>
+                </div>
+
+                <div class="login-field">
+                    <label for="email">EMAIL</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">@</span>
+                        <input type="email" id="email" name="email" placeholder="Enter email" autocomplete="email" required>
+                    </div>
+                </div>
+
+                <div class="login-field">
+                    <label for="password">PASSWORD</label>
+                    <div class="input-wrapper">
+                        <span class="input-icon">◆</span>
+                        <input type="password" id="password" name="password" placeholder="Create password" autocomplete="new-password" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="login-button">CREATE ACCOUNT</button>
+
+            </form>
+
+            <div class="login-divider"><span>SECURITY PROTOCOL</span></div>
+
+            <div class="login-security-info">
+                <div><span class="security-icon">✓</span>Encrypted authentication</div>
+                <div><span class="security-icon">✓</span>Protected SQLShield console</div>
+                <div><span class="security-icon">✓</span>Unauthorized access monitored</div>
+            </div>
+
+            <div class="register-link">
+                Already have an account?
+                <a href="{{ url_for('login') }}">Login</a>
+            </div>
+
+        </div>
+
+        <div class="login-footer">
+            SQLSHIELD SECURITY SYSTEM <span>•</span> AUTHORIZED ACCESS ONLY
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

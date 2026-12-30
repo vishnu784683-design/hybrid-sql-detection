@@ -1,0 +1,181 @@
+{% extends 'base.html' %}
+
+{% block title %}Cybersecurity Dashboard{% endblock %}
+
+{% block content %}
+
+  <div class="breadcrumb">
+    <span>HOME</span>
+    <span>/</span>
+    <b>DASHBOARD</b>
+  </div>
+
+  <div class="page-header">
+    <div>
+      <h1>Cybersecurity Dashboard</h1>
+    </div>
+    <div class="page-header-actions">
+      <button class="btn-outline" onclick="window.location.reload()">⟳ Refresh</button>
+      <button class="btn-solid" onclick="window.location.href='{{ url_for('predict_page') }}'">+ New Scan</button>
+    </div>
+  </div>
+
+  <!-- Stats Grid -->
+  <div class="stats-grid">
+    <div class="stat-card accent-blue" data-url="{{ url_for('query_history') }}" onclick="window.location.href=this.getAttribute('data-url')">
+      <span class="label">Total Queries Analyzed</span>
+      <strong>{{ total_queries }}</strong>
+      <div class="stat-footer">
+        <span class="stat-trend up">▲</span>
+        <span>All time</span>
+      </div>
+    </div>
+
+    <div class="stat-card accent-red" data-url="{{ url_for('sqli_history') }}" onclick="window.location.href=this.getAttribute('data-url')">
+      <span class="label">SQL Injection Detected</span>
+      <strong>{{ sqli_detected }}</strong>
+      <div class="stat-footer">
+        <span class="stat-trend up">▲</span>
+        <span>Total attacks</span>
+      </div>
+    </div>
+
+    <div class="stat-card accent-green" data-url="{{ url_for('benign_history') }}" onclick="window.location.href=this.getAttribute('data-url')">
+      <span class="label">Benign Queries</span>
+      <strong>{{ benign_queries }}</strong>
+      <div class="stat-footer">
+        <span class="stat-trend up">▲</span>
+        <span>Safe traffic</span>
+      </div>
+    </div>
+
+    <div class="stat-card accent-gold" data-url="{{ url_for('blocked_history') }}" onclick="window.location.href=this.getAttribute('data-url')">
+      <span class="label">Blocked Requests</span>
+      <strong>{{ blocked_requests }}</strong>
+      <div class="stat-footer">
+        <span class="stat-trend down">▼</span>
+        <span>Blocked traffic</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metrics Row -->
+  <div class="metrics-row">
+    <div class="metric-card">
+      <h3>Detection Rate</h3>
+      <p>{{ detection_rate | round(2) }}%</p>
+    </div>
+    <div class="metric-card">
+      <h3>Average Confidence</h3>
+      <p>{{ avg_confidence | round(2) }}%</p>
+    </div>
+    <div class="metric-card">
+      <h3>Latest Model</h3>
+      <p>{{ latest_model }}</p>
+    </div>
+    <div class="metric-card">
+      <h3>Latest Accuracy</h3>
+      <p>{{ latest_accuracy | round(4) }}</p>
+    </div>
+  </div>
+
+  <!-- Chart -->
+  <div class="chart-panel">
+    <div class="chart-panel-header">
+      <h2>Model Performance</h2>
+      <div class="tabs">
+        <button class="active">Accuracy</button>
+        <button>Precision</button>
+        <button>Recall</button>
+      </div>
+    </div>
+    <canvas id="dashboardChart"></canvas>
+  </div>
+
+<script>
+/* ============================================================
+   CHART
+============================================================ */
+let chartData = {
+  Accuracy:  [],
+  Precision: [],
+  Recall:    []
+};
+let chart;
+
+fetch('/api/dashboard').then(r => r.json()).then(data => {
+  const labels = data.metrics.map(m => m.model_name);
+  chartData.Accuracy = data.metrics.map(m => m.accuracy);
+  chartData.Precision = data.metrics.map(m => m.precision);
+  chartData.Recall = data.metrics.map(m => m.recall);
+
+  const ctx = document.getElementById('dashboardChart').getContext('2d');
+  
+  chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Accuracy',
+        data: chartData.Accuracy,
+        backgroundColor: '#fd74fd',
+        borderColor: '#1d1c1c',
+        borderWidth: 1.5,
+        borderRadius: 4
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          labels: {
+            font: { family: 'Space Mono', size: 11 },
+            color: '#1d1c1c',
+            padding: 16
+          }
+        },
+        tooltip: {
+          backgroundColor: '#1d1c1c',
+          titleFont: { family: 'Space Mono', size: 11 },
+          bodyFont: { family: 'Space Mono', size: 12 },
+          padding: 12,
+          cornerRadius: 4,
+          displayColors: false
+        }
+      },
+      scales: {
+        x: {
+          ticks: { font: { family: 'Space Mono', size: 10 }, color: '#1d1c1c' },
+          grid: { display: false }
+        },
+        y: {
+          beginAtZero: false,
+          min: 0.95,
+          ticks: { font: { family: 'Space Mono', size: 10 }, color: '#1d1c1c' },
+          grid: { color: 'rgba(29,28,28,0.08)' }
+        }
+      }
+    }
+  });
+
+  document.querySelectorAll('.chart-panel-header .tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.chart-panel-header .tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const key = btn.textContent.trim();
+      chart.data.datasets[0].label = key;
+      chart.data.datasets[0].data = chartData[key];
+
+      if (key === 'Precision') chart.data.datasets[0].backgroundColor = '#7af7f7';
+      else if (key === 'Recall') chart.data.datasets[0].backgroundColor = '#83f582';
+      else chart.data.datasets[0].backgroundColor = '#fd74fd';
+
+      chart.update();
+    });
+  });
+});
+</script>
+
+{% endblock %}

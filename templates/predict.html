@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% block title %}Predict SQL Injection{% endblock %}
+{% block content %}
+
+<section class="sqlshield-page">
+    <div class="sqlshield-grid"></div>
+    <div class="sqlshield-particle" style="top:20%;left:15%;"></div>
+    <div class="sqlshield-particle" style="top:70%;left:80%;background:var(--cyan)"></div>
+
+    <div class="sqlshield-content">
+        <div>
+            <div class="sqlshield-logo">SQLSHIELD</div>
+            <div class="sqlshield-subtitle">Neural Query Analysis</div>
+        </div>
+
+        <div class="sqlshield-shield-container">
+            <div class="sqlshield-shield"></div>
+        </div>
+
+        <div class="sqlshield-panel">
+            <h2>Real-time Analysis</h2>
+            <p>Enter a database query below to evaluate its structure and detect potential injection vulnerabilities.</p>
+
+            <form method="post" id="predictForm" style="display: flex; flex-direction: column; gap: 16px;">
+                <textarea
+                    name="query"
+                    class="sqlshield-input"
+                    placeholder="e.g. SELECT * FROM users WHERE username = 'admin' --"
+                    required
+                    style="color:var(--ink);background-color:#fff;"
+                >{{ request.form.get('query', '') }}</textarea>
+
+                <button type="submit" class="sqlshield-button" id="analyzeBtn">Analyze Query</button>
+            </form>
+        </div>
+
+        {% if result %}
+        <div class="sqlshield-panel" style="margin-top:-10px;">
+            <div class="sqlshield-result {% if result.is_sqli %}sqlshield-malicious{% else %}sqlshield-benign{% endif %}">
+                <div class="sqlshield-result-title">
+                    {{ "Vulnerability Detected" if result.is_sqli else "Query Secure" }}
+                </div>
+
+                <p>
+                    <span>Classification</span>
+                    <strong>{{ "Malicious" if result.is_sqli else "Benign" }}</strong>
+                </p>
+                <p>
+                    <span>Confidence Score</span>
+                    <strong>{{ "%.2f"|format(result.confidence * 100) }}%</strong>
+                </p>
+
+                <div class="risk-meter">
+                    <div class="risk-meter-fill" data-width="{{ result.confidence * 100 }}%"></div>
+                    <script>
+                        document.currentScript.previousElementSibling.style.width = document.currentScript.previousElementSibling.getAttribute('data-width');
+                    </script>
+                </div>
+
+                <p style="margin-top:4px;">
+                    <span>Action Taken</span>
+                    {% if result.is_sqli %}
+                        <span class="action-badge action-block">Blocked</span>
+                    {% else %}
+                        <span class="action-badge action-allow">Allowed</span>
+                    {% endif %}
+                </p>
+
+                <p style="margin-top:4px;">
+                    <span>Active Model</span>
+                    <strong>{{ result.model }}</strong>
+                </p>
+            </div>
+        </div>
+        
+        {% if result.is_sqli %}
+        <script>
+            // Play a long, loud, deep siren sound for a detected SQL Injection!
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                
+                // Main siren oscillator (high pitch wail)
+                const osc1 = ctx.createOscillator();
+                osc1.type = 'square';
+                const gain1 = ctx.createGain();
+                
+                // Deep bass pulsing
+                const osc2 = ctx.createOscillator();
+                osc2.type = 'sawtooth';
+                const gain2 = ctx.createGain();
+
+                osc1.connect(gain1);
+                gain1.connect(ctx.destination);
+                
+                osc2.connect(gain2);
+                gain2.connect(ctx.destination);
+                
+                const now = ctx.currentTime;
+                
+                // LOUD master volume - Cranked to max (1.0)
+                gain1.gain.setValueAtTime(0, now);
+                gain2.gain.setValueAtTime(0, now);
+                
+                gain1.gain.linearRampToValueAtTime(1.0, now + 0.1);
+                gain2.gain.linearRampToValueAtTime(1.0, now + 0.1);
+
+                // Sweep the siren up and down repeatedly
+                osc1.frequency.setValueAtTime(600, now);
+                osc2.frequency.setValueAtTime(100, now);
+                
+                for(let i=0; i<8; i++) {
+                    let start = now + (i * 0.8);
+                    osc1.frequency.linearRampToValueAtTime(1200, start + 0.4);
+                    osc1.frequency.linearRampToValueAtTime(600, start + 0.8);
+                    
+                    osc2.frequency.linearRampToValueAtTime(150, start + 0.2);
+                    osc2.frequency.linearRampToValueAtTime(80, start + 0.8);
+                }
+                
+                // Fade out at end
+                gain1.gain.linearRampToValueAtTime(0, now + 6.2);
+                gain2.gain.linearRampToValueAtTime(0, now + 6.2);
+                
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 6.4);
+                osc2.stop(now + 6.4);
+                
+                // Visual flashing red background
+                let flashCount = 0;
+                let flashInt = setInterval(() => {
+                    document.body.style.backgroundColor = flashCount % 2 === 0 ? 'rgba(255,0,0,0.1)' : 'var(--bg)';
+                    flashCount++;
+                    if(flashCount > 16) {
+                        clearInterval(flashInt);
+                        document.body.style.backgroundColor = 'var(--bg)';
+                    }
+                }, 400);
+
+                // Try to resume context if browser auto-paused it
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                    document.body.addEventListener('click', function resumeCtx() {
+                        if (ctx.state === 'suspended') {
+                            ctx.resume();
+                        }
+                        document.body.removeEventListener('click', resumeCtx);
+                    });
+                }
+
+            } catch (e) {
+                console.warn("Web Audio API not supported", e);
+            }
+        </script>
+        {% else %}
+        <script>
+            // Play a pleasant "good/alright" chime for a Benign query!
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                const ctx = new AudioContext();
+                
+                function playNote(freq, startTime, duration) {
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    
+                    osc.type = 'sine'; // Soft pleasant sound
+                    osc.frequency.value = freq;
+                    
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    
+                    // Envelope
+                    gain.gain.setValueAtTime(0, startTime);
+                    gain.gain.linearRampToValueAtTime(0.3, startTime + 0.05); // quick attack
+                    gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration); // smooth decay
+                    
+                    osc.start(startTime);
+                    osc.stop(startTime + duration);
+                }
+                
+                const now = ctx.currentTime;
+                // Play a happy major arpeggio (C major: C E G C)
+                playNote(523.25, now, 0.4);       // C5
+                playNote(659.25, now + 0.15, 0.4); // E5
+                playNote(783.99, now + 0.3, 0.4);  // G5
+                playNote(1046.50, now + 0.45, 0.8); // C6
+
+                // Try to resume context if browser auto-paused it
+                if (ctx.state === 'suspended') {
+                    ctx.resume();
+                    document.body.addEventListener('click', function resumeCtx() {
+                        if (ctx.state === 'suspended') {
+                            ctx.resume();
+                        }
+                        document.body.removeEventListener('click', resumeCtx);
+                    });
+                }
+                
+                // Visual flashing green background
+                let flashCount = 0;
+                let flashInt = setInterval(() => {
+                    document.body.style.backgroundColor = flashCount % 2 === 0 ? 'rgba(43,168,74,0.1)' : 'var(--bg)';
+                    flashCount++;
+                    if(flashCount > 4) {
+                        clearInterval(flashInt);
+                        document.body.style.backgroundColor = 'var(--bg)';
+                    }
+                }, 300);
+
+            } catch (e) {
+                console.warn("Web Audio API not supported", e);
+            }
+        </script>
+        {% endif %}
+        {% endif %}
+
+    </div>
+</section>
+
+<script>
+document.getElementById('predictForm').addEventListener('submit', function() {
+    const btn = document.getElementById('analyzeBtn');
+    btn.textContent = 'ANALYZING...';
+    btn.disabled = true;
+});
+</script>
+
+{% endblock %}

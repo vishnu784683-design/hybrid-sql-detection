@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<section class="page-header">
+    <h1>Settings</h1>
+</section>
+<div class="card" style="max-width:500px;">
+    <h2>System Configuration</h2>
+    <p style="font-size:13px; color:var(--ink-60); margin:10px 0 20px;">Configuration options are currently managed in the source code.</p>
+    <ul>
+        <li>Threshold: 0.5</li>
+        <li>Max Query Length: 1000</li>
+        <li>Log Level: INFO</li>
+    </ul>
+</div>
+{% endblock %}
